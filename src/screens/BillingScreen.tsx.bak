@@ -1,0 +1,420 @@
+﻿import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  Pressable,
+  StyleSheet,
+  Dimensions,
+} from 'react-native';
+import { Search, ShoppingCart, Monitor, Shirt, Coffee, Book } from 'lucide-react-native';
+import { COLORS, SPACING, SIZES, SHADOWS } from '../constants/theme';
+
+const { width } = Dimensions.get('window');
+
+interface CartItem {
+  id: number;
+  name: string;
+  price: number;
+  quantity: number;
+  category: string;
+}
+
+interface Product {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  icon: any;
+  iconColor: string;
+  iconBg: string;
+}
+
+const categories = ['All', 'Electronics', 'Clothing', 'Food'];
+
+const productsData: Product[] = [
+  { id: 1, name: 'Laptop', category: 'Electronics', price: 999, icon: Monitor, iconColor: '#3B82F6', iconBg: '#EFF6FF' },
+  { id: 2, name: 'T-Shirt', category: 'Clothing', price: 25, icon: Shirt, iconColor: '#8B5CF6', iconBg: '#F5F3FF' },
+  { id: 3, name: 'Coffee Beans', category: 'Food', price: 12, icon: Coffee, iconColor: '#10B981', iconBg: '#D1FAE5' },
+  { id: 4, name: 'Novel Book', category: 'Books', price: 18, icon: Book, iconColor: '#F59E0B', iconBg: '#FEF3C7' },
+  { id: 5, name: 'Headphones', category: 'Electronics', price: 89, icon: Monitor, iconColor: '#3B82F6', iconBg: '#EFF6FF' },
+  { id: 6, name: 'Jeans', category: 'Clothing', price: 55, icon: Shirt, iconColor: '#8B5CF6', iconBg: '#F5F3FF' },
+];
+
+const BillingScreen: React.FC = () => {
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [cartItems, setCartItems] = useState<CartItem[]>([
+    { id: 1, name: 'Product 1', price: 100, quantity: 1 },
+    { id: 2, name: 'Product 2', price: 200, quantity: 1 },
+    { id: 3, name: 'Product 3', price: 300, quantity: 1 },
+  ]);
+
+  const filteredProducts = productsData.filter(product => {
+    const matchesCategory = activeCategory === 'All' || product.category === activeCategory;
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const updateQuantity = (id: number, delta: number) => {
+    setCartItems(prev =>
+      prev.map(item =>
+        item.id === id
+          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
+          : item
+      )
+    );
+  };
+
+  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const tax = subtotal * 0.05;
+  const total = subtotal + tax;
+
+  return (
+    <View style={styles.container}>
+      <ScrollView style={styles.productSection} showsVerticalScrollIndicator={false}>
+        <View style={styles.content}>
+          {/* Search Bar */}
+          <View style={styles.searchBar}>
+            <Search size={20} color={COLORS.textSecondary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search products or scan barcode..."
+              placeholderTextColor={COLORS.textTertiary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+
+          {/* Categories */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.categoriesContainer}
+            contentContainerStyle={styles.categoriesContent}
+          >
+            {categories.map(cat => (
+              <Pressable
+                key={cat}
+                onPress={() => setActiveCategory(cat)}
+                style={[
+                  styles.categoryTab,
+                  activeCategory === cat && styles.categoryTabActive
+                ]}
+              >
+                <Text style={[
+                  styles.categoryTabText,
+                  activeCategory === cat && styles.categoryTabTextActive
+                ]}>
+                  {cat}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          {/* Products Grid */}
+          <View style={styles.productsGrid}>
+            {filteredProducts.map(product => (
+              <View key={product.id} style={styles.productCard}>
+                <View style={styles.productImage}>
+                  <Text style={styles.productImageText}>IMG</Text>
+                </View>
+                <View style={styles.productInfo}>
+                  <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
+                  <Text style={styles.productPrice}>â‚¹{product.price}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Cart Section */}
+      <View style={styles.cartSection}>
+        {/* Cart Header */}
+        <View style={styles.cartHeader}>
+          <View style={styles.cartHeaderLeft}>
+            <ShoppingCart size={20} color={COLORS.primary} />
+            <Text style={styles.cartTitle}>Current Order</Text>
+          </View>
+          <Pressable style={styles.clearButton}>
+            <Trash2 size={18} color={COLORS.error} />
+          </Pressable>
+        </View>
+
+        {/* Cart Items */}
+        <ScrollView style={styles.cartItems} showsVerticalScrollIndicator={false}>
+          {cartItems.map((item) => (
+            <View key={item.id} style={styles.cartItem}>
+              <View style={styles.cartItemLeft}>
+                <Text style={styles.cartItemName} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.cartItemPrice}>â‚¹{item.price} x {item.quantity}</Text>
+              </View>
+              
+              <View style={styles.qtyControls}>
+                <Pressable
+                  onPress={() => updateQuantity(item.id, -1)}
+                  style={styles.qtyButton}
+                >
+                  <Minus size={14} color={COLORS.textPrimary} />
+                </Pressable>
+                <Text style={styles.qtyText}>{item.quantity}</Text>
+                <Pressable
+                  onPress={() => updateQuantity(item.id, 1)}
+                  style={styles.qtyButton}
+                >
+                  <Plus size={14} color={COLORS.textPrimary} />
+                </Pressable>
+              </View>
+              
+              <Text style={styles.cartItemTotal}>â‚¹{item.price * item.quantity}</Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* Cart Footer */}
+        <View style={styles.cartFooter}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryValue}>â‚¹{subtotal}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Tax (5%)</Text>
+            <Text style={styles.summaryValue}>â‚¹{tax.toFixed(0)}</Text>
+          </View>
+          <View style={[styles.summaryRow, styles.summaryRowTotal]}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>â‚¹{total.toFixed(0)}</Text>
+          </View>
+
+          <Pressable style={styles.chargeButton}>
+            <Text style={styles.chargeButtonText}>Charge â‚¹{total.toFixed(0)}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    flexDirection: 'row',
+  },
+  productSection: {
+    flex: 1,
+  },
+  content: {
+    padding: SPACING.lg,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radiusMd,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    gap: SPACING.sm,
+    marginBottom: SPACING.lg,
+    ...SHADOWS.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: SIZES.fontBase,
+    color: COLORS.textPrimary,
+  },
+  categoriesContainer: {
+    marginBottom: SPACING.lg,
+  },
+  categoriesContent: {
+    gap: SPACING.sm,
+  },
+  categoryTab: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    borderRadius: SIZES.radiusMd,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  categoryTabActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  categoryTabText: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  categoryTabTextActive: {
+    color: COLORS.textOnPrimary,
+  },
+  productsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.md,
+  },
+  productCard: {
+    width: (width * 0.6 - SPACING.lg * 2 - SPACING.md) / 2,
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radiusMd,
+    overflow: 'hidden',
+    ...SHADOWS.sm,
+  },
+  productImage: {
+    height: 100,
+    backgroundColor: COLORS.surfaceVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productImageText: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '700',
+    color: COLORS.textTertiary,
+  },
+  productInfo: {
+    padding: SPACING.md,
+    gap: SPACING.xs,
+  },
+  productName: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  productPrice: {
+    fontSize: SIZES.fontBase,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  cartSection: {
+    width: width * 0.4,
+    backgroundColor: COLORS.surface,
+    borderLeftWidth: 1,
+    borderLeftColor: COLORS.border,
+    padding: SPACING.lg,
+  },
+  cartHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: SPACING.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    marginBottom: SPACING.lg,
+  },
+  cartHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  cartTitle: {
+    fontSize: SIZES.fontLg,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  clearButton: {
+    padding: SPACING.xs,
+  },
+  cartItems: {
+    flex: 1,
+  },
+  cartItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    gap: SPACING.sm,
+  },
+  cartItemLeft: {
+    flex: 1,
+  },
+  cartItemName: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  cartItemPrice: {
+    fontSize: SIZES.fontXs,
+    color: COLORS.textSecondary,
+  },
+  qtyControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  qtyButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+    backgroundColor: COLORS.surfaceVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    width: 20,
+    textAlign: 'center',
+  },
+  cartItemTotal: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    minWidth: 60,
+    textAlign: 'right',
+  },
+  cartFooter: {
+    paddingTop: SPACING.lg,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    gap: SPACING.md,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  summaryLabel: {
+    fontSize: SIZES.fontSm,
+    color: COLORS.textSecondary,
+  },
+  summaryValue: {
+    fontSize: SIZES.fontSm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  summaryRowTotal: {
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  totalLabel: {
+    fontSize: SIZES.fontLg,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  totalValue: {
+    fontSize: SIZES.fontLg,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  chargeButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: SPACING.lg,
+    borderRadius: SIZES.radiusMd,
+    alignItems: 'center',
+    marginTop: SPACING.md,
+    ...SHADOWS.md,
+  },
+  chargeButtonText: {
+    fontSize: SIZES.fontLg,
+    fontWeight: '700',
+    color: COLORS.textOnPrimary,
+  },
+});
+
+export default BillingScreen;
+
